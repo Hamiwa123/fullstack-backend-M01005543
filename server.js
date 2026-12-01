@@ -1,102 +1,17 @@
 var express = require('express');
 var path = require("path");
 var cors = require('cors');
+
+require("dotenv").config({ path: "./config.env" });
+const { MongoClient , ObjectId } = require("mongodb");
+
+const uri = process.env.MONGODB_PREFIX + process.env.MONGODB_USERNAME + ":" + process.env.MONGODB_PASSWORD + process.env.MONGODB_URL;
+const client = new MongoClient(uri);
+const db = client.db("afterschool");
+
 var app = express();
 app.use(cors());
 app.use(express.json());
-
-let lessons = [
-    {
-        id: 1001,
-        subject: "Computer Science",
-        location: "Hendon",
-        price: 35,
-        image: "images/compSciPic.jpg",
-        imageAlt: "Students Coding",
-        availability: 5
-    },
-    {
-        id: 1002,
-        subject: "Physics",
-        location: "Mill Hill",
-        price: 30,
-        image: "images/physicsPic.jpg",
-        imageAlt: "Image of a particle",
-        availability: 5
-    },
-    {
-        id: 1003,
-        subject: "Maths",
-        location: "Hendon",
-        price: 25,
-        image: "images/mathsPic.jpg",
-        imageAlt: "Picture of algebra",
-        availability: 5
-    },
-    {
-        id: 1004,
-        subject: "Chemistry",
-        location: "Colindale",
-        price: 28,
-        image: "images/chemistryPic.jpg",
-        imageAlt: "Images of lab Equipment",
-        availability: 5
-    },
-    {
-        id: 1005,
-        subject: "Biology",
-        location: "Colindale",
-        price: 33,
-        image: "images/biologyPic.jpg",
-        imageAlt: "Image of a cell",
-        availability: 5
-    },
-    {
-        id: 1006,
-        subject: "Art",
-        location: "Colindale",
-        price: 25,
-        image: "images/artPic.jpg",
-        imageAlt: "Image of the Mona Lisa",
-        availability: 5
-    },
-    {
-        id: 1007,
-        subject: "History",
-        location: "Mill Hill",
-        price: 26,
-        image: "images/historyPic.jpg",
-        imageAlt: "Picture of The Colosseum",
-        availability: 5
-    },
-    {
-        id: 1008,
-        subject: "Geography",
-        location: "Finchley",
-        price: 33,
-        image: "images/geographyPic.jpg",
-        imageAlt: "Image of a globe",
-        availability: 5
-    },
-    {
-        id: 1009,
-        subject: "Music",
-        location: "Finchley",
-        price: 23,
-        image: "images/musicPic.jpg",
-        imageAlt: "Image of a musical note",
-        availability: 5
-    },
-    {
-        id: 1010,
-        subject: "French",
-        location: "Hendon",
-        price: 24,
-        image: "images/frenchPic.jpg",
-        imageAlt: "Picture of the eiffel tower",
-        availability: 5
-    }
-];
 
 app.use(function(request, response, next) {
     console.log(request.method + " request to " + request.url);
@@ -110,16 +25,26 @@ app.use("/images", function(request, response) {
     response.status(404).send("Image not found!");
 });
 
-app.get("/lessons", function(request, response) {
-    response.json(lessons);
+app.get("/lessons", async function(request, response) {
+    let results = await db.collection("lesson").find({}).toArray();
+    response.json(results);
 });
 
-app.post("/orders", function(request, response) {
+app.post("/orders", async function(request, response) {
     let order = request.body;
     console.log("New order: " + order.name + ", " + order.phone + ", lessons: " + order.lessonIDs + ", spaces: " + order.spaces);
-    response.json({ message: "Order received" });
+    let result = await db.collection("order").insertOne(order);
+    response.json(result);
 });
 
-app.listen(3000, function() {
-    console.log("App started on port 3000");
+app.put("/lessons/:id", async function(request, response) {
+    let query = {_id: new ObjectId(request.params.id) };
+    let updates = { $set: request.body };
+    let result = await db.collection("lesson").updateOne(query, updates);
+    response.json(result);
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, function() {
+    console.log("App started on port " + port);
 });
