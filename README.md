@@ -13,7 +13,9 @@ Express.js on Render (all lessons): https://fullstack-backend-m01005543.onrender
 Routes:
 
 GET /lessons
+GET /enrolment/:lessonsid
 POST /orders
 PUT /lessons/:id
+
 
 Warning: Lessons take a long time to load on the first time

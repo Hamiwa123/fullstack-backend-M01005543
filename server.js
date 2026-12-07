@@ -62,8 +62,25 @@ app.put("/lessons/:id", async function(request, response) {
     response.json(result);
 });
 
+// returns how many spaces of a lesson have been bought (GET /enrolment/:lessonid)
+app.get("/enrolment/:lessonid", async function(request, response) {
+    let lessonID = Number(request.params.lessonid);
+    let orders = await db.collection("order").find({}).toArray();
+    let enrolment = 0;
+    for (let i = 0; i < orders.length; i++) {
+        // skips orders with no lessonIDs to prevent the server from crashing
+        let ids = orders[i].lessonIDs || [];
+        for (let j = 0; j < ids.length; j++) {
+            if (ids[j] == lessonID) {
+                enrolment++;
+            }
+        }
+    }
+    response.json({ lessonID: lessonID, enrolment: enrolment });
+});
+
 // uses render's port when its deployed or otherwise uses port 3000
 const port = process.env.PORT || 3000;
 app.listen(port, function() {
     console.log("App started on port " + port);
-})
+});
